@@ -214,14 +214,9 @@ pub fn settings_set(
     app_state: State<'_, AppState>,
     patch: Value,
 ) -> Result<AppSettings, String> {
-    let (prev_dict_path, prev_llm_cmd, prev_llm_bat, prev_launch_at_login) = {
+    let (prev_dict_path, prev_launch_at_login) = {
         let cur = app_state.settings.lock().unwrap();
-        (
-            cur.dictionary_path.clone(),
-            cur.llm.local_model_command.clone(),
-            cur.llm.local_model_bat_path.clone(),
-            cur.system.launch_at_login,
-        )
+        (cur.dictionary_path.clone(), cur.system.launch_at_login)
     };
 
     let current = serde_json::to_value(&*app_state.settings.lock().unwrap()).unwrap();
@@ -244,14 +239,6 @@ pub fn settings_set(
             let mut dict = st.dict.lock().unwrap();
             dict.rebuild(None);
         });
-    }
-
-    // Local model command/bat changed -> restart it when necessary.
-    if merged.llm.local_model_command != prev_llm_cmd
-        || merged.llm.local_model_bat_path != prev_llm_bat
-    {
-        let mut lm = app_state.local_model.lock().unwrap();
-        crate::localmodel::sync_local_model(&mut lm, &merged);
     }
 
     // Keyboard section present -> re-register global shortcuts.

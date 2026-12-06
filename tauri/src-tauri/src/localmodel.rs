@@ -12,12 +12,11 @@ use crate::AppState;
 
 pub struct LocalModel {
     child: Option<Child>,
-    running_command: String,
 }
 
 impl LocalModel {
     pub fn new() -> Self {
-        Self { child: None, running_command: String::new() }
+        Self { child: None }
     }
 
     pub fn start(&mut self, command: &str) -> bool {
@@ -42,13 +41,11 @@ impl LocalModel {
             Ok(child) => {
                 println!("[localModel] 已启动: {} (pid={})", raw, child.id());
                 self.child = Some(child);
-                self.running_command = raw;
                 true
             }
             Err(e) => {
                 eprintln!("[localModel] 启动失败: {}", e);
                 self.child = None;
-                self.running_command = String::new();
                 false
             }
         }
@@ -59,11 +56,13 @@ impl LocalModel {
             let pid = child.id();
             #[cfg(windows)]
             {
+                use std::os::windows::process::CommandExt;
                 // /T kills the whole descendant tree of the spawned shell.
                 let _ = Command::new("taskkill")
                     .args(["/pid", &pid.to_string(), "/T", "/F"])
                     .stdout(Stdio::null())
                     .stderr(Stdio::null())
+                    .creation_flags(0x0800_0000) // CREATE_NO_WINDOW: no console flash
                     .status();
             }
             #[cfg(not(windows))]
@@ -73,7 +72,6 @@ impl LocalModel {
             let _ = child.wait();
             println!("[localModel] 已停止 (pid={})", pid);
         }
-        self.running_command = String::new();
     }
 
     pub fn is_running(&mut self) -> bool {
@@ -98,19 +96,6 @@ pub fn effective_local_command(s: &AppSettings) -> String {
     let bat = s.llm.local_model_bat_path.trim();
     if !bat.is_empty() { return bat.to_string(); }
     s.llm.local_model_command.trim().to_string()
-}
-
-/// Restart the local model if the effective command changed (Electron parity).
-pub fn sync_local_model(lm: &mut LocalModel, settings: &AppSettings) {
-    let cmd = effective_local_command(settings);
-    if cmd == lm.running_command {
-        return; // unchanged
-    }
-    if cmd.is_empty() {
-        lm.stop();
-        return;
-    }
-    lm.start(&cmd);
 }
 
 // ── Commands ─────────────────────────────────────────────────────────────

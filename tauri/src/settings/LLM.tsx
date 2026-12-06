@@ -18,6 +18,24 @@ export function LLMSettings() {
   const [localStatus, setLocalStatus] = useState<{ running: boolean; pid: number | null }>({ running: false, pid: null });
   const [localMsg, setLocalMsg] = useState('');
   const [toggling, setToggling] = useState(false);
+  // Local-model startup config is edited as a draft: typing must never launch
+  // anything. It is persisted only by "保存", and executed on the next app
+  // start or when the user clicks 启动.
+  const [scriptDraft, setScriptDraft] = useState(llm.localModelBatPath);
+  const [cmdDraft, setCmdDraft] = useState(llm.localModelCommand);
+  const localDirty = scriptDraft !== llm.localModelBatPath || cmdDraft !== llm.localModelCommand;
+  const effectiveLocalCmd = scriptDraft.trim() || cmdDraft.trim();
+
+  useEffect(() => {
+    setScriptDraft(llm.localModelBatPath);
+    setCmdDraft(llm.localModelCommand);
+  }, [llm.localModelBatPath, llm.localModelCommand]);
+
+  const handleSaveLocal = async () => {
+    setLocalMsg('');
+    await update({ llm: { ...llm, localModelBatPath: scriptDraft.trim(), localModelCommand: cmdDraft.trim() } });
+    setLocalMsg(t('settings.llm.saved'));
+  };
 
   const refreshLocalStatus = async () => {
     setLocalStatus(await api.llm.localModelStatus());
@@ -25,7 +43,7 @@ export function LLMSettings() {
 
   const handlePickBat = async () => {
     const picked = await api.llm.pickBatFile();
-    if (picked) await update({ llm: { ...llm, localModelBatPath: picked } });
+    if (picked) setScriptDraft(picked);
   };
 
   useEffect(() => {
@@ -52,7 +70,7 @@ export function LLMSettings() {
   const handleStart = async () => {
     setToggling(true);
     setLocalMsg('');
-    const res = await api.llm.startLocalModel(llm.localModelCommand);
+    const res = await api.llm.startLocalModel(effectiveLocalCmd);
     setLocalStatus({ running: res.running, pid: res.pid });
     setLocalMsg(res.message);
     setToggling(false);
@@ -137,8 +155,8 @@ export function LLMSettings() {
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{t('settings.llm.startupScript')}</label>
             <div className="flex gap-2">
               <input
-                value={llm.localModelBatPath}
-                onChange={(e) => update({ llm: { ...llm, localModelBatPath: e.target.value } })}
+                value={scriptDraft}
+                onChange={(e) => setScriptDraft(e.target.value)}
                 placeholder={t('settings.llm.scriptPlaceholder')}
                 className="flex-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 dark:text-slate-100 px-3.5 py-2.5 text-sm focus:outline-none focus:border-accent focus:ring-4 ring-accent/15 transition-all placeholder:text-slate-400"
               />
@@ -146,8 +164,8 @@ export function LLMSettings() {
                 <FolderOpen className="w-4 h-4 mr-2" />
                 {t('settings.llm.select')}
               </Button>
-              {llm.localModelBatPath && (
-                <Button variant="ghost" onClick={() => update({ llm: { ...llm, localModelBatPath: '' } })} title={t('settings.llm.clear')}>
+              {scriptDraft && (
+                <Button variant="ghost" onClick={() => setScriptDraft('')} title={t('settings.llm.clear')}>
                   <X className="w-4 h-4" />
                 </Button>
               )}
@@ -155,13 +173,19 @@ export function LLMSettings() {
           </div>
           <Input
             label={t('settings.llm.startupCmd')}
-            value={llm.localModelCommand}
-            onChange={(e) => update({ llm: { ...llm, localModelCommand: e.target.value } })}
+            value={cmdDraft}
+            onChange={(e) => setCmdDraft(e.target.value)}
             placeholder={t('settings.llm.cmdPlaceholder')}
           />
           <p className="text-xs text-slate-500 dark:text-slate-400">{t('settings.llm.scriptNote')}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="primary" onClick={handleSaveLocal} disabled={!localDirty}>
+              {t('settings.llm.save')}
+            </Button>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{t('settings.llm.saveHint')}</span>
+          </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant="secondary" onClick={handleStart} disabled={toggling || (!llm.localModelBatPath.trim() && !llm.localModelCommand.trim()) || localStatus.running}>
+            <Button variant="secondary" onClick={handleStart} disabled={toggling || !effectiveLocalCmd || localStatus.running}>
               <Play className="w-4 h-4 mr-2" />
               {t('settings.llm.start')}
             </Button>

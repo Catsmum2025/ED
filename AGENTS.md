@@ -10,7 +10,7 @@
   - 标准版 Portable：`ED-Standard-0.1.0-Portable.zip`（约 57.2 MiB）
   - 完整版 NSIS：`ED-Full_0.1.0_x64-setup.exe`（约 63.4 MiB，内置 770,109 条 ECDICT）
   - 完整版 Portable：`ED-Full-0.1.0-Portable.zip`（约 65.6 MiB）
-  - 2026-11-27 22:48 重建（上一行全部内容 + 去掉模态背景毛玻璃 + 资源管理器显示改为原生 explorer.exe）：标准版 56.9 MB NSIS / 60.0 MB portable；完整版 66.4 MB NSIS / 68.8 MB portable；portable 按版本分开（ED-Standard-Portable-* / ED-Full-Portable-*）
+  - 2026-12-06 17:00 重建（全高导航栏 + 内容卡片左侧 16px 圆角、本地模型启动命令草稿化）：标准版 56.9 MB NSIS / 60.0 MB portable；完整版 66.4 MB NSIS / 68.9 MB portable；portable 按版本分开（ED-Standard-Portable-* / ED-Full-Portable-*）
 - **运行时数据**：`%APPDATA%/com.ahpx.ed/`（settings.json、index.bin、stats.json、wordbooks.json、tts-cache/、dictionary/）；旧目录 com.ahpx.cdictionary 为历史遗留可自行删除
 
 ## 2. Git 约定
@@ -76,6 +76,7 @@ powershell -ExecutionPolicy Bypass -File .\make-portable.ps1 -Edition Full -Reso
 - **Tauri v2 配置**：`bundle.targets` 无 `portable`（只有 nsis/msi/…）；NsisConfig 无 `oneClick`/`allowToChangeInstallationDirectory`（v1 字段，deny_unknown_fields 会拒绝）
 - **Tauri 命令参数映射**：Rust snake_case ↔ JS camelCase 自动转换；JS 保留字参数写 `r#type`；async 命令带 `State<'_>` 引用参数必须返回 `Result`
 - **global-shortcut 插件**：每快捷键回调是 `on_shortcut(accel.parse::<Shortcut>()?, handler)`，不是 `register_with`；accelerator 需把 Electron 的 `CommandOrControl` 归一化为 `CmdOrCtrl`（见 windows.rs::normalize_accel）
+- **本地模型启动命令只在“保存 / 下次启动 / 手动点击”时执行**：settings_set 不再因 llm.local_model_command/bat 变化重启进程（旧逻辑每次按键都 sync→taskkill，导致终端闪现 + 输入阻塞）；LLM 设置页两个输入框改为本地草稿，点“保存”才写 store，应用启动时由 main.rs setup 自动启动，或点“启动”用当前草稿手动执行
 - **解压/卸载确认不再用 window.confirm()**：原生 confirm 是系统样式、阻塞渲染，进度弹窗只能在它关闭后才渲染（看起来“弹窗出现在进度之后”）。现改用 components/ConfirmDialog.tsx（主题化、Esc/Enter、危险操作红色），确认后才 setRunning()
 - **release 构建不再回退到开发机路径**：find_bundled_dictionary 的 CARGO_MANIFEST_DIR 回退只在 debug 编译；release 只认 resource_dir，避免把构建机路径带进安装包
 - **解压失败会写 install.log**：%APPDATA%/com.ahpx.ed/install.log，记录源路径与错误；若源包无法就地打开（网络盘/占位文件/句柄无效），先复制到 %TEMP% 再解压
@@ -95,7 +96,7 @@ powershell -ExecutionPolicy Bypass -File .\make-portable.ps1 -Edition Full -Reso
 - **窗口 label 约定**：`main` / `popup-dict` / `popup-translate`；弹窗失焦自动隐藏（main.rs 全局 on_window_event 按 label 前缀匹配），但**显示后 700ms 内的 Focused(false) 视为焦点竞争事件忽略**（Windows 首次 SetForegroundWindow 常被拒，弹窗会“闪一下消失”）；show_popup 在 70/240ms 后重试 set_focus；主窗口 CloseRequested→hide（托盘退出经 QUITTING 原子标志放行）
 - **数据目录**：见 state.rs；resource_dir 里找 dictionary.zip / ecdict.jsonl.gz / popup-icon.png（兼容 `<rd>/`、`<rd>/resources/` 两种布局），标准版与完整版靠随包文件区分
 - **词库安装流**：installer.rs 按扩展名分流——`.zip` 走 `extract_and_build`（zip crate，无 PowerShell 依赖，可单测）；`.jsonl.gz` 走 `import_jsonl_gz`（flate2 流式逐行解析，770,109 条落成按词拆分 JSON 并同趟建索引，包体约 50 MB）→ 写 settings.dictionaryPath → dict.update_path → 建索引 → emit Done；前端 ExtractionWatcher 负责把新路径镜像进 store（勿删！曾有陈旧回写竞态导致功能回归，见 b590627）
-- **前端外壳**：`components/Nav.tsx` 左侧 fixed 竖向图标导航（全高圆角卡片、底部隔线放设置与 `/dashboard`）；`components/Layout.tsx` 用 `.app-main` 预留导航偏移，入场动画只按**一级路由**重放（/settings/* 切换只让右侧面板动，Settings.tsx 按 tab key 播动画）
+- **前端外壳**：`components/Nav.tsx` 左侧 fixed 竖向图标导航（**全高、贴左/上/下窗边、淡色表面、无圆角**）；`.app-main` 以 `margin-left: var(--nav-w)` 紧贴导航，作为白色内容卡片只在**左上/左下**倒 16px 圆角（不采用图中 48px 级别的大圆角）；入场动画只按**一级路由**重放（/settings/* 切换只让右侧面板动，Settings.tsx 按 tab key 播动画）
 - **设置写盘竞态**：store/settings.ts 的 update 先乐观合并、再按自增序号只接受最新一次 settings_set 的返回；否则快速输入时后端回包乱序会把输入值回退、光标跳到末尾（LLM 的 URL / API Key 输入框曾因此“顽疾”）
 - **设计系统**：圆角统一为 4/8/12/16/full（tailwind.config.js 的 borderRadius + index.css 的 --radius 变量）；下拉统一用 `components/Select.tsx`（自定义 listbox，默认下滑展开、空间不足向上翻转、键盘/ARIA 完整），**禁止原生 select**
 - **动效三档**：settings.motion（lively/calm/performance）→ SettingsLoader 写到 `<html data-motion>` → index.css 的 --dur/--ease/--page-shift 等令牌驱动全部动画；performance 档全局 1ms 并去掉导航毛玻璃
@@ -126,6 +127,8 @@ powershell -ExecutionPolicy Bypass -File .\make-portable.ps1 -Edition Full -Reso
 11. **解压/卸载交互与静默失败修复**（2026-11-27）：window.confirm() 换成主题化 ConfirmDialog（确认后才开始进度，修复“弹窗在进度之后出现”）；后台运行出错时强制重新弹出进度/错误弹窗并唤醒主窗口；新增 window_show_main；release 去掉开发机资源回退；源包打不开时复制到 %TEMP% 重试并写 install.log；panic/启动失败写 crash.log + MessageBox
 
 12. **资源管理器与对话框细节**（2026-11-27）：去掉确认框/进度框的 backdrop-blur；“在资源管理器中显示”改走原生 explorer.exe（opener 插件的 open_path 静默失败），目录不存在时先创建，失败回传错误提示
+
+13. **导航栏重做 + 本地模型启动命令去抖**（2026-12-06）：导航栏改为全高贴边淡色表面（不内缩、无圆角），内容区为紧贴的白色卡片、仅左侧 16px 圆角；LLM 设置页的启动脚本/命令改为草稿 + 保存按钮，settings_set 不再自动重启本地模型（消除按键时的终端闪现与阻塞），只在保存后下次启动或手动点击时执行；设计系统新增 patterns/pages.md 与 preview/pages.html（全部页面骨架、占位内容，含“敬请期待”页）
 
 ## 8. 已知差异 / 待办候选
 - apiKey 明文存 settings.json（Electron 用 safeStorage/DPAPI，Tauri 无等价 API；可考虑迁移到 keyring 插件）
