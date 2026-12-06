@@ -273,6 +273,63 @@ pub fn open_in_explorer(path: String) -> Result<(), String> {
     }
 }
 
+/// Sample the *rendered* screen colour at a point given in CSS pixels relative
+/// to the webview's client area. Used to auto-pick black/white foregrounds on
+/// translucent surfaces: the returned pixel already includes the window's own
+/// tint, the acrylic blur and whatever desktop/window is behind it.
+#[tauri::command]
+pub fn sample_screen_luminance(window: WebviewWindow, x: f64, y: f64) -> Option<f64> {
+    let pos = window.inner_position().ok()?;
+    let scale = window.scale_factor().ok()?;
+    let sx = pos.x + (x * scale).round() as i32;
+    let sy = pos.y + (y * scale).round() as i32;
+    #[cfg(target_os = "windows")]
+    {
+        #[link(name = "user32")]
+        extern "system" {
+            fn GetDC(hwnd: isize) -> isize;
+            fn ReleaseDC(hwnd: isize, dc: isize) -> i32;
+        }
+        #[link(name = "gdi32")]
+        extern "system" {
+            fn CreateCompatibleDC(dc: isize) -> isize;
+            fn CreateCompatibleBitmap(dc: isize, w: i32, h: i32) -> isize;
+            fn SelectObject(dc: isize, obj: isize) -> isize;
+            fn BitBlt(dst: isize, x: i32, y: i32, w: i32, h: i32, src: isize, sx: i32, sy: i32, rop: u32) -> i32;
+            fn GetPixel(dc: isize, x: i32, y: i32) -> u32;
+            fn DeleteObject(obj: isize) -> i32;
+            fn DeleteDC(dc: isize) -> i32;
+        }
+        unsafe {
+            let screen = GetDC(0);
+            if screen == 0 {
+                return None;
+            }
+            let mem = CreateCompatibleDC(screen);
+            let bmp = CreateCompatibleBitmap(screen, 1, 1);
+            let old = SelectObject(mem, bmp);
+            let copied = BitBlt(mem, 0, 0, 1, 1, screen, sx, sy, 0x00CC_0020);
+            let px = GetPixel(mem, 0, 0);
+            SelectObject(mem, old);
+            DeleteObject(bmp);
+            DeleteDC(mem);
+            ReleaseDC(0, screen);
+            if copied == 0 {
+                return None;
+            }
+            let r = (px & 0xFF) as f64;
+            let g = ((px >> 8) & 0xFF) as f64;
+            let b = ((px >> 16) & 0xFF) as f64;
+            Some((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0)
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (sx, sy);
+        None
+    }
+}
+
 #[tauri::command]
 pub fn window_switch_to_main(app: AppHandle, window: WebviewWindow, route: String, query: Option<Value>) {
     let _ = window.hide();

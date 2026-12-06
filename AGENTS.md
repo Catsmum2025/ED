@@ -10,7 +10,7 @@
   - 标准版 Portable：`ED-Standard-0.1.0-Portable.zip`（约 57.2 MiB）
   - 完整版 NSIS：`ED-Full_0.1.0_x64-setup.exe`（约 63.4 MiB，内置 770,109 条 ECDICT）
   - 完整版 Portable：`ED-Full-0.1.0-Portable.zip`（约 65.6 MiB）
-  - 2026-12-06 17:36 重建（中性黑深色 + 固定外壳内滚动 + 直角窗口 + 毛玻璃/强调色导航）：标准版 56.9 MB NSIS / 60.0 MB portable；完整版 66.5 MB NSIS / 68.9 MB portable；portable 按版本分开（ED-Standard-Portable-* / ED-Full-Portable-*）
+  - 2026-12-06 18:04 重建（主视觉区直角 + 按实际底色自动黑白 + 中性黑深色 + 毛玻璃）：标准版 56.9 MB NSIS / 60.0 MB portable；完整版 66.5 MB NSIS / 68.9 MB portable；portable 按版本分开（ED-Standard-Portable-* / ED-Full-Portable-*）
 - **运行时数据**：`%APPDATA%/com.ahpx.ed/`（settings.json、index.bin、stats.json、wordbooks.json、tts-cache/、dictionary/）；旧目录 com.ahpx.cdictionary 为历史遗留可自行删除
 
 ## 2. Git 约定
@@ -78,9 +78,10 @@ powershell -ExecutionPolicy Bypass -File .\make-portable.ps1 -Edition Full -Reso
 - **global-shortcut 插件**：每快捷键回调是 `on_shortcut(accel.parse::<Shortcut>()?, handler)`，不是 `register_with`；accelerator 需把 Electron 的 `CommandOrControl` 归一化为 `CmdOrCtrl`（见 windows.rs::normalize_accel）
 - **本地模型启动命令只在“保存 / 下次启动 / 手动点击”时执行**：settings_set 不再因 llm.local_model_command/bat 变化重启进程（旧逻辑每次按键都 sync→taskkill，导致终端闪现 + 输入阻塞）；LLM 设置页两个输入框改为本地草稿，点“保存”才写 store，应用启动时由 main.rs setup 自动启动，或点“启动”用当前草稿手动执行
 - **毛玻璃由系统 acrylic + CSS 透明度实现**：主窗口 `transparent: true`，启动时 `window_vibrancy::apply_acrylic`（Win10 1809+/Win11）；导航栏与主视觉区分别用 `--nav-alpha` / `--panel-alpha`（1=不透明）控制表面透明度，默认透光 50% / 10%；任一面开启时 `html[data-glass='on']` 让 `.app-bg` 透明，桌面/其他窗口经 acrylic 透出。导航底色由 `var(--accent)` 派生，不要写死蓝灰
+- **前景色跟随毛玻璃实际底色**：commands::sample_screen_luminance 在导航/内容面板顶部各采一个“无文字”点（屏幕合成后的真实像素），Layout 的 useBackdropContrast 每 1.5s/聚焦时采样并设置 `data-nav-tone`；深色主题 + 浅面板时给 `.app-panel[data-flip='1']` 翻转常用深色 token，浅色主题 + 深面板时给面板加 `.dark` 类复用深色样式
 - **深色以纯黑为基**：Tailwind 的 `slate` 在 tailwind.config.js 里重映射为 `neutral`；自定义 CSS 的深色值改为 #000/#0d0d0d/#171717，不再用蓝黑（#0b1224/#020617）；导航/内容表面由黑色 + 强调色少量混合派生
-- **外壳固定一屏高、内容卡片内滚动**：`.app-bg` 高 100vh、`overflow:hidden`；`.app-main` 高 100vh、`overflow-y:auto`。这样内容卡片左侧上下两颗 16px 圆角始终贴在窗口上下沿，长页面（设置页）不会“滚到底才看到圆角”
-- **透明窗口禁用 DWM 圆角**：Win11 会给窗口加圆角，与内容卡片圆角/透明窗口叠加会在角落露出桌面；启动时用 `DwmSetWindowAttribute(33, DWMWCP_DONOTROUND)` 让窗口保持直角
+- **外壳固定一屏高、内容面板内滚动**：`.app-bg` 高 100vh、`overflow:hidden`；`.app-main` 高 100vh、`overflow-y:auto`；`.app-panel` 四角为直角。长页面在面板内部滚动，不再有“滚到底才看到圆角”的问题
+- **透明窗口禁用 DWM 圆角**：Win11 会给窗口加圆角，透明窗口角落会露出桌面；启动时用 `DwmSetWindowAttribute(33, DWMWCP_DONOTROUND)` 让窗口保持直角，主视觉区本身也不做圆角
 - **导航激活态只有强调色 13% 圆角底**：不要侧边竖条/括号描边（旧 `.rail-indicator` 已删除），设计系统预览同步
 - **解压/卸载确认不再用 window.confirm()**：原生 confirm 是系统样式、阻塞渲染，进度弹窗只能在它关闭后才渲染（看起来“弹窗出现在进度之后”）。现改用 components/ConfirmDialog.tsx（主题化、Esc/Enter、危险操作红色），确认后才 setRunning()
 - **release 构建不再回退到开发机路径**：find_bundled_dictionary 的 CARGO_MANIFEST_DIR 回退只在 debug 编译；release 只认 resource_dir，避免把构建机路径带进安装包
@@ -101,7 +102,7 @@ powershell -ExecutionPolicy Bypass -File .\make-portable.ps1 -Edition Full -Reso
 - **窗口 label 约定**：`main` / `popup-dict` / `popup-translate`；弹窗失焦自动隐藏（main.rs 全局 on_window_event 按 label 前缀匹配），但**显示后 700ms 内的 Focused(false) 视为焦点竞争事件忽略**（Windows 首次 SetForegroundWindow 常被拒，弹窗会“闪一下消失”）；show_popup 在 70/240ms 后重试 set_focus；主窗口 CloseRequested→hide（托盘退出经 QUITTING 原子标志放行）
 - **数据目录**：见 state.rs；resource_dir 里找 dictionary.zip / ecdict.jsonl.gz / popup-icon.png（兼容 `<rd>/`、`<rd>/resources/` 两种布局），标准版与完整版靠随包文件区分
 - **词库安装流**：installer.rs 按扩展名分流——`.zip` 走 `extract_and_build`（zip crate，无 PowerShell 依赖，可单测）；`.jsonl.gz` 走 `import_jsonl_gz`（flate2 流式逐行解析，770,109 条落成按词拆分 JSON 并同趟建索引，包体约 50 MB）→ 写 settings.dictionaryPath → dict.update_path → 建索引 → emit Done；前端 ExtractionWatcher 负责把新路径镜像进 store（勿删！曾有陈旧回写竞态导致功能回归，见 b590627）
-- **前端外壳**：`components/Nav.tsx` 左侧 fixed 竖向图标导航（**全高、贴左/上/下窗边、淡色表面、无圆角**）；`.app-main` 以 `margin-left: var(--nav-w)` 紧贴导航，作为白色内容卡片只在**左上/左下**倒 16px 圆角（不采用图中 48px 级别的大圆角）；入场动画只按**一级路由**重放（/settings/* 切换只让右侧面板动，Settings.tsx 按 tab key 播动画）
+- **前端外壳**：`components/Nav.tsx` 左侧 fixed 竖向图标导航（**全高、贴左/上/下窗边、淡色表面、无圆角**）；`.app-main` 以 `margin-left: var(--nav-w)` 紧贴导航，`.app-panel` 作为内容面板**四角全部直角**（不做任何圆角）；入场动画只按**一级路由**重放（/settings/* 切换只让右侧面板动，Settings.tsx 按 tab key 播动画）
 - **设置写盘竞态**：store/settings.ts 的 update 先乐观合并、再按自增序号只接受最新一次 settings_set 的返回；否则快速输入时后端回包乱序会把输入值回退、光标跳到末尾（LLM 的 URL / API Key 输入框曾因此“顽疾”）
 - **设计系统**：圆角统一为 4/8/12/16/full（tailwind.config.js 的 borderRadius + index.css 的 --radius 变量）；下拉统一用 `components/Select.tsx`（自定义 listbox，默认下滑展开、空间不足向上翻转、键盘/ARIA 完整），**禁止原生 select**
 - **动效三档**：settings.motion（lively/calm/performance）→ SettingsLoader 写到 `<html data-motion>` → index.css 的 --dur/--ease/--page-shift 等令牌驱动全部动画；performance 档全局 1ms 并去掉导航毛玻璃
@@ -133,11 +134,15 @@ powershell -ExecutionPolicy Bypass -File .\make-portable.ps1 -Edition Full -Reso
 
 12. **资源管理器与对话框细节**（2026-11-27）：去掉确认框/进度框的 backdrop-blur；“在资源管理器中显示”改走原生 explorer.exe（opener 插件的 open_path 静默失败），目录不存在时先创建，失败回传错误提示
 
-13. **导航栏重做 + 本地模型启动命令去抖**（2026-12-06）：导航栏改为全高贴边淡色表面（不内缩、无圆角），内容区为紧贴的白色卡片、仅左侧 16px 圆角；LLM 设置页的启动脚本/命令改为草稿 + 保存按钮，settings_set 不再自动重启本地模型（消除按键时的终端闪现与阻塞），只在保存后下次启动或手动点击时执行；设计系统新增 patterns/pages.md 与 preview/pages.html（全部页面骨架、占位内容，含“敬请期待”页）
+13. **导航栏重做 + 本地模型启动命令去抖**（2026-12-06）：导航栏改为全高贴边淡色表面（不内缩、无圆角），内容区为紧贴的白色面板、四角直角；LLM 设置页的启动脚本/命令改为草稿 + 保存按钮，settings_set 不再自动重启本地模型（消除按键时的终端闪现与阻塞），只在保存后下次启动或手动点击时执行；设计系统新增 patterns/pages.md 与 preview/pages.html（全部页面骨架、占位内容，含“敬请期待”页）
 
 14. **毛玻璃与强调色导航**（2026-12-06）：导航底色改为由用户强调色派生（橙主题不再浅蓝）；新增“毛玻璃与透光”设置，导航栏/主视觉区独立开关与透明度（默认透光 50% / 10%），窗口透明 + 系统 acrylic 透出桌面与其他窗口；导航激活态去掉侧边竖条/括号，设计系统同步更新
 
 15. **中性黑深色 + 固定外壳 + 直角窗口**（2026-12-06）：深色基准改为纯黑（slate→neutral，去掉蓝黑表面）；外壳固定一屏高、内容卡片内部滚动，圆角常驻窗口上下沿；关闭 DWM 窗口圆角避免透明窗口角落露出桌面
+
+16. **按实际底色自动黑白**（2026-12-06）：新增屏幕像素采样命令，导航栏与内容面板按合成后的真实背景亮度自动切换黑/白前景；深色主题遇到浅色毛玻璃底时翻转面板 token，浅色主题遇到深底时给面板挂 `.dark` 复用暗色样式；导航图标不再固定灰色
+
+17. **主视觉区改为直角**（2026-12-06）：去掉内容面板的左侧 16px 圆角，主视觉区四角全部直角，与导航栏之间用 1px 浅色分界线；设计系统文档/预览同步
 
 ## 8. 已知差异 / 待办候选
 - apiKey 明文存 settings.json（Electron 用 safeStorage/DPAPI，Tauri 无等价 API；可考虑迁移到 keyring 插件）

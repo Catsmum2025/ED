@@ -193,21 +193,92 @@ html[data-glass='on'] .app-bg {
   height: 100vh;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-left: var(--app-gutter);
-  padding-right: var(--app-gutter);
-  padding-top: 1.75rem;
-  padding-bottom: 2.5rem;
-  /* Content surface: a card flush with the window's top/right/bottom edges and
-     rounded only where it meets the full-height rail (moderate radius). */
-  background: color-mix(in srgb, var(--accent) 3%, rgb(255 255 255 / var(--panel-alpha)));
-  border-top-left-radius: var(--radius-lg);
-  border-bottom-left-radius: var(--radius-lg);
-  box-shadow: -1px 0 0 rgba(148, 163, 184, 0.14);
+  /* Same surface as the rail: the content panel's rounded left corners reveal
+     this layer, so the corner notches read as part of the rail instead of a
+     transparent hole. */
+  background: color-mix(in srgb, var(--accent) 10%, rgb(255 255 255 / var(--nav-alpha)));
 }
 .dark .app-main {
+  background: color-mix(in srgb, var(--accent) 16%, rgb(0 0 0 / var(--nav-alpha)));
+}
+
+/* The panel itself: flush with the window's top/right/bottom edges, square
+   corners on every side. */
+.app-panel {
+  min-height: 100%;
+  padding: 1.75rem var(--app-gutter) 2.5rem;
+  background: color-mix(in srgb, var(--accent) 3%, rgb(255 255 255 / var(--panel-alpha)));
+  /* The content panel is a square in the corner: no radius at all. */
+  border-radius: 0;
+  box-shadow: -1px 0 0 rgba(148, 163, 184, 0.14);
+}
+.dark .app-panel {
   background: color-mix(in srgb, var(--accent) 5%, rgb(10 10 10 / var(--panel-alpha)));
   box-shadow: -1px 0 0 rgba(148, 163, 184, 0.1);
 }
+
+
+/* ──────────────────────────────────────────────────────────────
+   Backdrop-aware contrast (translucent surfaces)
+   The rail/panel sample their rendered backdrop and expose a tone; foregrounds
+   follow the actual backdrop instead of the theme alone.
+   ────────────────────────────────────────────────────────────── */
+html[data-nav-tone='light'] .rail-btn { color: #111827; }
+html[data-nav-tone='light'] .rail-divider { background: rgba(15, 23, 42, 0.18); }
+html[data-nav-tone='dark'] .rail-btn { color: #f5f5f5; }
+html[data-nav-tone='dark'] .rail-divider { background: rgba(255, 255, 255, 0.18); }
+
+/* Dark theme with a light panel backdrop: flip the panel's dark tokens. */
+.app-panel[data-flip='1'] {
+  background: color-mix(in srgb, var(--accent) 3%, rgb(255 255 255 / var(--panel-alpha))) !important;
+  box-shadow: -1px 0 0 rgba(148, 163, 184, 0.14);
+}
+.app-panel[data-flip='1'] .dark\:bg-slate-900,
+.app-panel[data-flip='1'] .dark\:bg-slate-950,
+.app-panel[data-flip='1'] .dark\:bg-slate-900\/60,
+.app-panel[data-flip='1'] .dark\:bg-slate-900\/65,
+.app-panel[data-flip='1'] .dark\:bg-slate-950\/70 {
+  background-color: #ffffff !important;
+}
+.app-panel[data-flip='1'] .dark\:bg-slate-800,
+.app-panel[data-flip='1'] .dark\:bg-slate-800\/40,
+.app-panel[data-flip='1'] .dark\:bg-slate-800\/50,
+.app-panel[data-flip='1'] .dark\:bg-slate-800\/60,
+.app-panel[data-flip='1'] .dark\:bg-slate-800\/70,
+.app-panel[data-flip='1'] .dark\:bg-slate-800\/80 {
+  background-color: #f4f4f5 !important;
+}
+.app-panel[data-flip='1'] .dark\:bg-slate-700 { background-color: #e4e4e7 !important; }
+.app-panel[data-flip='1'] .field-tint {
+  background-color: color-mix(in srgb, var(--accent) 10%, rgb(255 255 255 / 0.86)) !important;
+}
+.app-panel[data-flip='1'] .dark\:text-slate-50,
+.app-panel[data-flip='1'] .dark\:text-slate-100,
+.app-panel[data-flip='1'] .dark\:text-slate-200,
+.app-panel[data-flip='1'] .dark\:text-slate-300 {
+  color: #111827 !important;
+}
+.app-panel[data-flip='1'] .dark\:text-slate-400 { color: #4b5563 !important; }
+.app-panel[data-flip='1'] .dark\:text-slate-500 { color: #6b7280 !important; }
+.app-panel[data-flip='1'] .dark\:text-slate-600 { color: #6b7280 !important; }
+.app-panel[data-flip='1'] .dark\:text-green-300,
+.app-panel[data-flip='1'] .dark\:text-green-400 { color: #15803d !important; }
+.app-panel[data-flip='1'] .dark\:text-red-300,
+.app-panel[data-flip='1'] .dark\:text-red-400 { color: #b91c1c !important; }
+.app-panel[data-flip='1'] .dark\:border-slate-600,
+.app-panel[data-flip='1'] .dark\:border-slate-700,
+.app-panel[data-flip='1'] .dark\:border-slate-700\/70,
+.app-panel[data-flip='1'] .dark\:border-slate-700\/80,
+.app-panel[data-flip='1'] .dark\:border-slate-800,
+.app-panel[data-flip='1'] .dark\:border-slate-800\/60,
+.app-panel[data-flip='1'] .dark\:border-slate-800\/70 {
+  border-color: #e4e4e7 !important;
+}
+.app-panel[data-flip='1'] .dark\:divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e4e4e7 !important;
+}
+.app-panel[data-flip='1'] .dark\:ring-slate-700\/60 { --tw-ring-color: #d4d4d8 !important; }
+.app-panel[data-flip='1'] .dark\:ring-offset-slate-900 { --tw-ring-offset-color: #ffffff !important; }
 
 /* ──────────────────────────────────────────────────────────────
    Navigation rail
@@ -254,7 +325,7 @@ html[data-glass='on'] .app-bg {
     background-color var(--dur-fast) var(--ease),
     transform var(--dur-fast) var(--ease-spring);
 }
-.dark .rail-btn { color: #a1a1aa; }
+.dark .rail-btn { color: #f5f5f5; }
 .rail-btn:hover {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 9%, transparent);
@@ -352,7 +423,7 @@ html[data-glass='on'] .app-bg {
     color var(--dur-fast) var(--ease),
     background-color var(--dur-fast) var(--ease);
 }
-.dark .side-link { color: #a1a1aa; }
+.dark .side-link { color: #d4d4d8; }
 .side-link:hover {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 7%, transparent);
@@ -525,8 +596,13 @@ html[data-glass='on'] .app-bg {
 /* Inputs share one tinted treatment so every field reads as part of the
    accent palette instead of a plain white box. */
 .field-tint {
-  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  /* Tint, but over an opaque-enough base: with the transparent window a fully
+     translucent field lets a bright desktop wash out the text. */
+  background-color: color-mix(in srgb, var(--accent) 10%, rgb(255 255 255 / 0.86));
   border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.dark .field-tint {
+  background-color: color-mix(in srgb, var(--accent) 10%, rgb(16 16 16 / 0.92));
 }
 .field-tint:hover {
   border-color: color-mix(in srgb, var(--accent) 40%, transparent);
