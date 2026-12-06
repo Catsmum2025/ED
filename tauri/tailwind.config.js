@@ -1,4 +1,5 @@
 /** @type {import('tailwindcss').Config} */
+import colors from "tailwindcss/colors";
 
 export default {
   darkMode: "class",
@@ -13,6 +14,10 @@ export default {
       // opacity/variant modifier work: bg-accent, ring-accent/15,
       // peer-checked:bg-accent, focus:border-accent, hover:text-accent, ...
       colors: {
+        // The dark theme should read as neutral black, not blue-black. Slate is
+        // Tailwind's blue-tinted gray; remap it to the neutral scale so every
+        // existing dark:bg-slate-900 / text-slate-400 stays consistent.
+        slate: colors.neutral,
         accent: {
           DEFAULT: "rgb(var(--accent-rgb) / <alpha-value>)",
           hover: "var(--accent-hover)",

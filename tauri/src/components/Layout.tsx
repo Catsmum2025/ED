@@ -13,10 +13,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const section = pathname.split('/')[1] || 'dictionary';
 
   return (
-    <div className="app-bg min-h-screen text-slate-900 dark:text-slate-100">
+    <div className="app-bg h-screen overflow-hidden text-slate-900 dark:text-slate-100">
       <ExtractionWatcher />
       <Nav />
-      <main className="app-main min-h-screen">
+      <main className="app-main">
         {/* Keying on the pathname replays the entrance animation on every
             route change (including settings sub-tabs). */}
         <div key={section} className="page-enter mx-auto w-full max-w-5xl">

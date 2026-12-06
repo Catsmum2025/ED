@@ -83,6 +83,23 @@ fn install_crash_hook() {
     }));
 }
 
+/// DWM rounds every window on Windows 11, which cuts the nav rail at the
+/// window corners and lets the desktop show through the transparent window -
+/// it clashes with the content card's own 16px radius. Request square corners.
+#[cfg(target_os = "windows")]
+fn square_window_corners(win: &tauri::WebviewWindow) {
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(hwnd: isize, attr: u32, value: *const core::ffi::c_void, size: u32) -> i32;
+    }
+    if let Ok(hwnd) = win.hwnd() {
+        let pref: u32 = 1; // DWMWCP_DONOTROUND
+        unsafe {
+            DwmSetWindowAttribute(hwnd.0 as isize, 33, &pref as *const u32 as *const core::ffi::c_void, 4);
+        }
+    }
+}
+
 fn main() {
     install_crash_hook();
     let app_result = tauri::Builder::default()
@@ -159,6 +176,7 @@ fn main() {
                 // Transparent webview background: without this WebView2 paints an
                 // opaque white surface over the acrylic blur.
                 let _ = win.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
+                square_window_corners(&win);
             }
 
             {

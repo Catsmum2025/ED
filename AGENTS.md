@@ -10,7 +10,7 @@
   - 标准版 Portable：`ED-Standard-0.1.0-Portable.zip`（约 57.2 MiB）
   - 完整版 NSIS：`ED-Full_0.1.0_x64-setup.exe`（约 63.4 MiB，内置 770,109 条 ECDICT）
   - 完整版 Portable：`ED-Full-0.1.0-Portable.zip`（约 65.6 MiB）
-  - 2026-12-06 17:20 重建（毛玻璃/透光 + 强调色导航 + 激活态去掉括号描边）：标准版 56.9 MB NSIS / 60.0 MB portable；完整版 66.5 MB NSIS / 68.9 MB portable；portable 按版本分开（ED-Standard-Portable-* / ED-Full-Portable-*）
+  - 2026-12-06 17:36 重建（中性黑深色 + 固定外壳内滚动 + 直角窗口 + 毛玻璃/强调色导航）：标准版 56.9 MB NSIS / 60.0 MB portable；完整版 66.5 MB NSIS / 68.9 MB portable；portable 按版本分开（ED-Standard-Portable-* / ED-Full-Portable-*）
 - **运行时数据**：`%APPDATA%/com.ahpx.ed/`（settings.json、index.bin、stats.json、wordbooks.json、tts-cache/、dictionary/）；旧目录 com.ahpx.cdictionary 为历史遗留可自行删除
 
 ## 2. Git 约定
@@ -78,6 +78,9 @@ powershell -ExecutionPolicy Bypass -File .\make-portable.ps1 -Edition Full -Reso
 - **global-shortcut 插件**：每快捷键回调是 `on_shortcut(accel.parse::<Shortcut>()?, handler)`，不是 `register_with`；accelerator 需把 Electron 的 `CommandOrControl` 归一化为 `CmdOrCtrl`（见 windows.rs::normalize_accel）
 - **本地模型启动命令只在“保存 / 下次启动 / 手动点击”时执行**：settings_set 不再因 llm.local_model_command/bat 变化重启进程（旧逻辑每次按键都 sync→taskkill，导致终端闪现 + 输入阻塞）；LLM 设置页两个输入框改为本地草稿，点“保存”才写 store，应用启动时由 main.rs setup 自动启动，或点“启动”用当前草稿手动执行
 - **毛玻璃由系统 acrylic + CSS 透明度实现**：主窗口 `transparent: true`，启动时 `window_vibrancy::apply_acrylic`（Win10 1809+/Win11）；导航栏与主视觉区分别用 `--nav-alpha` / `--panel-alpha`（1=不透明）控制表面透明度，默认透光 50% / 10%；任一面开启时 `html[data-glass='on']` 让 `.app-bg` 透明，桌面/其他窗口经 acrylic 透出。导航底色由 `var(--accent)` 派生，不要写死蓝灰
+- **深色以纯黑为基**：Tailwind 的 `slate` 在 tailwind.config.js 里重映射为 `neutral`；自定义 CSS 的深色值改为 #000/#0d0d0d/#171717，不再用蓝黑（#0b1224/#020617）；导航/内容表面由黑色 + 强调色少量混合派生
+- **外壳固定一屏高、内容卡片内滚动**：`.app-bg` 高 100vh、`overflow:hidden`；`.app-main` 高 100vh、`overflow-y:auto`。这样内容卡片左侧上下两颗 16px 圆角始终贴在窗口上下沿，长页面（设置页）不会“滚到底才看到圆角”
+- **透明窗口禁用 DWM 圆角**：Win11 会给窗口加圆角，与内容卡片圆角/透明窗口叠加会在角落露出桌面；启动时用 `DwmSetWindowAttribute(33, DWMWCP_DONOTROUND)` 让窗口保持直角
 - **导航激活态只有强调色 13% 圆角底**：不要侧边竖条/括号描边（旧 `.rail-indicator` 已删除），设计系统预览同步
 - **解压/卸载确认不再用 window.confirm()**：原生 confirm 是系统样式、阻塞渲染，进度弹窗只能在它关闭后才渲染（看起来“弹窗出现在进度之后”）。现改用 components/ConfirmDialog.tsx（主题化、Esc/Enter、危险操作红色），确认后才 setRunning()
 - **release 构建不再回退到开发机路径**：find_bundled_dictionary 的 CARGO_MANIFEST_DIR 回退只在 debug 编译；release 只认 resource_dir，避免把构建机路径带进安装包
@@ -133,6 +136,8 @@ powershell -ExecutionPolicy Bypass -File .\make-portable.ps1 -Edition Full -Reso
 13. **导航栏重做 + 本地模型启动命令去抖**（2026-12-06）：导航栏改为全高贴边淡色表面（不内缩、无圆角），内容区为紧贴的白色卡片、仅左侧 16px 圆角；LLM 设置页的启动脚本/命令改为草稿 + 保存按钮，settings_set 不再自动重启本地模型（消除按键时的终端闪现与阻塞），只在保存后下次启动或手动点击时执行；设计系统新增 patterns/pages.md 与 preview/pages.html（全部页面骨架、占位内容，含“敬请期待”页）
 
 14. **毛玻璃与强调色导航**（2026-12-06）：导航底色改为由用户强调色派生（橙主题不再浅蓝）；新增“毛玻璃与透光”设置，导航栏/主视觉区独立开关与透明度（默认透光 50% / 10%），窗口透明 + 系统 acrylic 透出桌面与其他窗口；导航激活态去掉侧边竖条/括号，设计系统同步更新
+
+15. **中性黑深色 + 固定外壳 + 直角窗口**（2026-12-06）：深色基准改为纯黑（slate→neutral，去掉蓝黑表面）；外壳固定一屏高、内容卡片内部滚动，圆角常驻窗口上下沿；关闭 DWM 窗口圆角避免透明窗口角落露出桌面
 
 ## 8. 已知差异 / 待办候选
 - apiKey 明文存 settings.json（Electron 用 safeStorage/DPAPI，Tauri 无等价 API；可考虑迁移到 keyring 插件）
