@@ -1,4 +1,4 @@
-import { ACCENT_COLORS } from '../types';
+import { ACCENT_COLORS, type AppSettings } from '../types';
 
 /** Fallback accent used before settings load and for malformed values. */
 export const DEFAULT_ACCENT = '#5c5897';
@@ -65,4 +65,23 @@ export function applyUiScale(scale: number): void {
 
 export function applyScrollbarHidden(hide: boolean): void {
   document.documentElement.classList.toggle('scrollbar-hide', !!hide);
+}
+
+/** Publish the per-surface glass state. `--nav-alpha` / `--panel-alpha` are
+ *  surface opacities (1 = opaque), derived from the user's transparency
+ *  percentages. When either surface is translucent the page canvas goes
+ *  transparent so the native acrylic blur behind the window shows through. */
+export function applyGlass(glass?: AppSettings['glass']): void {
+  const root = document.documentElement;
+  const navOn = !!glass?.navEnabled;
+  const panelOn = !!glass?.panelEnabled;
+  const clamp = (v: number | undefined) =>
+    Math.min(95, Math.max(0, Number.isFinite(Number(v)) ? Number(v) : 0));
+  const navT = navOn ? clamp(glass?.navTransparency) : 0;
+  const panelT = panelOn ? clamp(glass?.panelTransparency) : 0;
+  root.style.setProperty('--nav-alpha', String(1 - navT / 100));
+  root.style.setProperty('--panel-alpha', String(1 - panelT / 100));
+  root.dataset.glass = navOn || panelOn ? 'on' : 'off';
+  root.dataset.glassNav = navOn ? 'on' : 'off';
+  root.dataset.glassPanel = panelOn ? 'on' : 'off';
 }

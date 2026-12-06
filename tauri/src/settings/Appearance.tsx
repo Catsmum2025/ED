@@ -5,9 +5,59 @@ import { Toggle } from '../components/Toggle';
 import { ACCENT_COLORS, type AccentColor, type AppSettings } from '../types';
 import { useT } from '../i18n';
 
+function GlassControl({
+  title,
+  description,
+  enabled,
+  transparency,
+  onToggle,
+  onTransparency,
+}: {
+  title: string;
+  description: string;
+  enabled: boolean;
+  transparency: number;
+  onToggle: (v: boolean) => void;
+  onTransparency: (v: number) => void;
+}) {
+  const t = useT();
+  return (
+    <div className="space-y-3 rounded-xl border border-slate-200/70 p-4 dark:border-slate-700/70">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{title}</p>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{description}</p>
+        </div>
+        <Toggle checked={enabled} onChange={(e) => onToggle(e.target.checked)} />
+      </div>
+      {enabled && (
+        <div className="flex items-center gap-3">
+          <span className="w-14 shrink-0 text-xs text-slate-500 dark:text-slate-400">
+            {t('settings.general.transparency')}
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={95}
+            step={5}
+            value={transparency}
+            onChange={(e) => onTransparency(Number(e.target.value))}
+            style={{ accentColor: 'var(--accent)' }}
+            className="h-1.5 flex-1 cursor-pointer"
+            aria-label={t('settings.general.transparency')}
+          />
+          <span className="w-10 text-right text-xs tabular-nums text-slate-500 dark:text-slate-400">
+            {transparency}%
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AppearanceSettings() {
   const t = useT();
-  const { theme, accentColor, customAccentColor, language, uiScale, motion, hideScrollbar, system, update } = useSettingsStore();
+  const { theme, accentColor, customAccentColor, language, uiScale, motion, hideScrollbar, system, glass, update } = useSettingsStore();
 
   const motionOptions: Array<{ value: AppSettings['motion']; label: string; desc: string }> = [
     { value: 'lively', label: t('settings.general.motionLively'), desc: t('settings.general.motionLivelyDesc') },
@@ -77,6 +127,31 @@ export function AppearanceSettings() {
         </CardContent>
       </Card>
 
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('settings.general.glass')}</CardTitle>
+          <CardDescription>{t('settings.general.glassDesc')}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <GlassControl
+            title={t('settings.general.glassNav')}
+            description={t('settings.general.glassNavDesc')}
+            enabled={glass.navEnabled}
+            transparency={glass.navTransparency}
+            onToggle={(v) => update({ glass: { ...glass, navEnabled: v } })}
+            onTransparency={(v) => update({ glass: { ...glass, navTransparency: v } })}
+          />
+          <GlassControl
+            title={t('settings.general.glassPanel')}
+            description={t('settings.general.glassPanelDesc')}
+            enabled={glass.panelEnabled}
+            transparency={glass.panelTransparency}
+            onToggle={(v) => update({ glass: { ...glass, panelEnabled: v } })}
+            onTransparency={(v) => update({ glass: { ...glass, panelTransparency: v } })}
+          />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

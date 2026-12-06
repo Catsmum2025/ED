@@ -30,7 +30,6 @@ function RailLink({ to, icon: Icon, label, upcoming }: RailItem) {
     >
       {({ isActive }) => (
         <>
-          <span className="rail-indicator" aria-hidden="true" />
           <span className="rail-glyph">
             <Icon className="w-[1.15rem] h-[1.15rem]" strokeWidth={isActive ? 2.2 : 1.9} />
           </span>

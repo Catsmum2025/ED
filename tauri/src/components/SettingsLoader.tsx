@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useSettingsStore } from '../store/settings';
-import { applyAccent, applyScrollbarHidden, applyTheme, applyUiScale } from '../lib/theme';
+import { applyAccent, applyGlass, applyScrollbarHidden, applyTheme, applyUiScale } from '../lib/theme';
 
 /** Ensures settings are loaded into the zustand store regardless of which
  *  route is rendered, and applies the global appearance tokens (theme class,
@@ -16,6 +16,7 @@ export function SettingsLoader() {
   const customAccentColor = useSettingsStore((s) => s.customAccentColor);
   const uiScale = useSettingsStore((s) => s.uiScale);
   const hideScrollbar = useSettingsStore((s) => s.hideScrollbar);
+  const glass = useSettingsStore((s) => s.glass);
 
   useEffect(() => {
     load();
@@ -42,6 +43,10 @@ export function SettingsLoader() {
   useEffect(() => {
     applyScrollbarHidden(hideScrollbar);
   }, [hideScrollbar]);
+
+  useEffect(() => {
+    applyGlass(glass);
+  }, [glass]);
 
   return null;
 }

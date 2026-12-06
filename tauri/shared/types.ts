@@ -102,6 +102,14 @@ export interface AppSettings {
      *  save it. Off by default since quality depends on the model. */
     aiWordGeneration: boolean;
   };
+  /** Per-surface window glass. Transparency is a percentage (0 = opaque,
+   *  100 = fully see-through); the nav defaults to 50, the content to 10. */
+  glass: {
+    navEnabled: boolean;
+    navTransparency: number;
+    panelEnabled: boolean;
+    panelTransparency: number;
+  };
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -143,6 +151,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   experimental: {
     aiWordGeneration: false,
+  },
+  glass: {
+    navEnabled: true,
+    navTransparency: 50,
+    panelEnabled: true,
+    panelTransparency: 10,
   },
 };
 

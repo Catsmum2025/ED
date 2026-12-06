@@ -67,6 +67,18 @@ pub struct ExperimentalSettings {
     pub ai_word_generation: bool,
 }
 
+/// Window glass: the nav rail and the content panel can independently show the
+/// blurred desktop behind the window. Values are *transparency* percentages
+/// (0 = opaque, 100 = fully see-through).
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GlassSettings {
+    pub nav_enabled: bool,
+    pub nav_transparency: f64,
+    pub panel_enabled: bool,
+    pub panel_transparency: f64,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct AppSettings {
@@ -88,6 +100,7 @@ pub struct AppSettings {
     pub keyboard: KeyboardSettings,
     pub system: SystemSettings,
     pub experimental: ExperimentalSettings,
+    pub glass: GlassSettings,
 }
 
 impl Default for AppSettings {
@@ -125,6 +138,12 @@ impl Default for AppSettings {
             },
             system: SystemSettings { launch_at_login: false },
             experimental: ExperimentalSettings { ai_word_generation: false },
+            glass: GlassSettings {
+                nav_enabled: true,
+                nav_transparency: 50.0,
+                panel_enabled: true,
+                panel_transparency: 10.0,
+            },
         }
     }
 }

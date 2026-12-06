@@ -149,6 +149,18 @@ fn main() {
 
             windows::build_tray(&handle).ok();
 
+            // Acrylic makes the translucent nav/content surfaces show the
+            // blurred desktop behind the window (Windows 10 1809+ / 11).
+            #[cfg(target_os = "windows")]
+            if let Some(win) = handle.get_webview_window("main") {
+                if let Err(err) = window_vibrancy::apply_acrylic(&win, Some((0, 0, 0, 1))) {
+                    eprintln!("[glass] acrylic unavailable: {}", err);
+                }
+                // Transparent webview background: without this WebView2 paints an
+                // opaque white surface over the acrylic blur.
+                let _ = win.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
+            }
+
             {
                 let st = handle.state::<AppState>();
                 let s = st.settings.lock().unwrap();
